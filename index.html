@@ -69,8 +69,8 @@ input[type=file]{display:none}input[type=text],select{width:100%;background:#090
 </div>
 <label for="fileInput" class="btn primary" style="display:block;text-align:center;margin-top:8px">Import JSON Pack</label>
 <input id="fileInput" type="file" multiple accept=".json,application/json">
-<button id="loadDemo" class="btn" style="width:100%;margin-top:7px">Load Demo Dataset</button>
 <button id="clearAll" class="btn danger" style="width:100%;margin-top:7px">Clear Local Ledger</button>
+<p class="muted" style="font-size:9px;line-height:1.5;margin:12px 0 0">NEX•US fine print: DoubleA swears this Brain runs on coffee and spite — joke explained: there is no coffee sensor and no spite meter in here, just imported evidence doing the talking.</p>
 </aside>
 
 <main class="main">
@@ -143,13 +143,6 @@ const ADAPTERS=[
 ["Service Manager OS","Job/service workflow","OPS","READY","job lifecycle events"],
 ["Command Center","Cross-system orchestration","CTRL","READY","command telemetry"]
 ];
-const DEMO_JOBS=[
-{id:"HB-2601",location:"Demo • Cedar Park",technician:"Crew A",status:"REVIEW",before:12,after:9,deficiency:3,photos:21,videos:2},
-{id:"HB-2602",location:"Demo • Kyle",technician:"Crew B",status:"PASS",before:14,after:14,deficiency:0,photos:28,videos:4},
-{id:"HB-2603",location:"Demo • Buda",technician:"Crew A",status:"REVIEW",before:10,after:0,deficiency:2,photos:12,videos:0},
-{id:"HB-2604",location:"Demo • Austin",technician:"Crew C",status:"FAIL",before:4,after:2,deficiency:5,photos:8,videos:0},
-{id:"HB-2605",location:"Demo • Round Rock",technician:"Crew B",status:"PASS",before:16,after:16,deficiency:0,photos:32,videos:5}
-];
 const state={events:[],jobs:[],people:[],alerts:[],patterns:[],brain:null,demo:false,sourceFiles:[]};
 const LS_KEY="qa-brain-v2-ledger";
 const uid=()=> (crypto.randomUUID?crypto.randomUUID():"evt_"+Date.now().toString(36)+Math.random().toString(16).slice(2,10));
@@ -190,21 +183,6 @@ function ingest(raw,file){
  p.jobs.forEach(j=>addEvent(j.status==="PASS"?"QA_PASSED":j.status==="FAIL"?"QA_FAILED":"QA_REVIEWED",{jobId:j.id,location:j.location,status:j.status,evidence:{before:j.before,after:j.after,deficiency:j.deficiency}},p.source,j.status==="FAIL"?"CRITICAL":"INFO"));
  derive();persist();setMode();render();toast(`Imported ${file}: ${p.jobs.length} job(s), ${p.events.length} event(s)`);
 }
-function loadDemo(){
- state.events=[];state.jobs=[];state.people=[];state.alerts=[];state.patterns=[];state.sourceFiles=[];state.demo=true;
- DEMO_JOBS.forEach(j=>state.jobs.push({...j}));
- DEMO_JOBS.forEach(j=>{
-   addEvent("JOB_STARTED",{jobId:j.id,location:j.location}, "DEMO-FIELD-MONITOR");
-   addEvent(j.before&&j.after?"EVIDENCE_RECEIVED":"CHECKPOINT_MISSED",{jobId:j.id,before:j.before,after:j.after,deficiency:j.deficiency},"DEMO-FIELD-MONITOR",j.after===0?"CRITICAL":"INFO");
-   if(j.deficiency)addEvent("DEFICIENCY_FOUND",{jobId:j.id,count:j.deficiency},"DEMO-QA-BRAIN","REVIEW");
-   if(j.status==="FAIL")addEvent("QA_FAILED",{jobId:j.id},"DEMO-QA-BRAIN","CRITICAL");
-   else if(j.status==="PASS")addEvent("QA_PASSED",{jobId:j.id},"DEMO-QA-BRAIN","INFO");
- });
- state.people=[{name:"Crew A",role:"Field Crew",readiness:78,source:"DEMO-TEAM-LEAD"},{name:"Crew B",role:"Field Crew",readiness:94,source:"DEMO-TEAM-LEAD"},{name:"Crew C",role:"Field Crew",readiness:61,source:"DEMO-TEAM-LEAD"}];
- addEvent("READINESS_CHANGED",{crew:"Crew A",readiness:78},"DEMO-TEAM-LEAD","INFO");
- addEvent("READINESS_CHANGED",{crew:"Crew C",readiness:61},"DEMO-TEAM-LEAD","REVIEW");
- derive();persist();setMode();render();toast("Demo dataset loaded — clearly marked synthetic");
-}
 function derive(){
  state.alerts=[];
  state.jobs.forEach(j=>{
@@ -235,7 +213,7 @@ function renderOverview(){
  const h=health(),c=coverage();$("kHealth").textContent=h?h+"%":"—";$("bHealth").style.width=h+"%";$("kJobs").textContent=state.jobs.length;$("kSignals").textContent=state.alerts.length;$("kCritical").textContent=state.alerts.filter(a=>a.sev==="CRITICAL").length;$("kCoverage").textContent=c?c+"%":"—";
  $("adapterCount").textContent=ADAPTERS.filter(x=>x[3]==="ACTIVE").length+" ACTIVE · "+ADAPTERS.filter(x=>x[3]==="READY").length+" READY";
  $("adapterMini").innerHTML=ADAPTERS.map(a=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #202028;font-size:10px"><span>${a[0]}</span><span class="tiny ${a[3]==="ACTIVE"?"neon":"cyan"}">${a[3]}</span></div>`).join("");
- $("overviewAlerts").innerHTML=state.alerts.slice(0,5).map(a=>`<div class="alert ${a.sev==="REVIEW"?"review":""}"><span class="badge ${sevClass(a.sev)}">${a.sev}</span><b style="font-size:11px;margin-left:6px">${esc(a.title)}</b><div class="muted" style="font-size:9px;margin-top:4px">${esc(a.detail)} · route: ${esc(a.route)}</div></div>`).join("")||`<div class="muted" style="padding:15px 0;font-size:11px">No alerts. Import real evidence or load the explicitly synthetic demo.</div>`;
+ $("overviewAlerts").innerHTML=state.alerts.slice(0,5).map(a=>`<div class="alert ${a.sev==="REVIEW"?"review":""}"><span class="badge ${sevClass(a.sev)}">${a.sev}</span><b style="font-size:11px;margin-left:6px">${esc(a.title)}</b><div class="muted" style="font-size:9px;margin-top:4px">${esc(a.detail)} · route: ${esc(a.route)}</div></div>`).join("")||`<div class="muted" style="padding:15px 0;font-size:11px">No alerts. Import a JSON pack to populate the ledger.</div>`;
  $("overviewEvents").innerHTML=state.events.slice(0,7).map(eventHTML).join("")||`<div class="muted" style="padding:15px 0;font-size:11px">No telemetry received.</div>`;
  drawChart();
 }
@@ -260,7 +238,7 @@ function renderBrain(){
  $("brainOutput").textContent=state.brain||"IDLE // Awaiting synthesis";
 }
 function synth(){
- if(!state.jobs.length){toast("No jobs in ledger. Import a real pack or load the explicitly synthetic demo.");return}
+ if(!state.jobs.length){toast("No jobs in ledger. Import a real JSON pack first.");return}
  derive();state.brain=`QA BRAIN SYNTHESIS · ${iso()}
 
 OBSERVATION
@@ -300,7 +278,7 @@ function render(){
 function setPage(p){document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));$("page-"+p).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===p));}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
 document.querySelectorAll("[data-page-jump]").forEach(b=>b.onclick=()=>setPage(b.dataset.pageJump));
-$("runSynthesis").onclick=synth;$("brainButton").onclick=synth;$("loadDemo").onclick=loadDemo;
+$("runSynthesis").onclick=synth;$("brainButton").onclick=synth;
 $("clearAll").onclick=()=>{if(confirm("Clear the local event ledger and imported records?")){state.events=[];state.jobs=[];state.people=[];state.alerts=[];state.patterns=[];state.brain=null;state.sourceFiles=[];state.demo=false;persist();setMode();render();toast("Local ledger cleared")}};
 $("fileInput").onchange=async e=>{for(const f of e.target.files){try{ingest(JSON.parse(await f.text()),f.name)}catch(err){toast("Rejected "+f.name+" — invalid JSON")}}};
 $("jobFilter").oninput=renderJobs;
@@ -309,7 +287,7 @@ $("modalClose").onclick=()=>$("modal").classList.add("hidden");$("modal").onclic
 $("exportLedger").onclick=()=>{const blob=new Blob([JSON.stringify({schema:"qa-brain-event-ledger-v2",exportedAt:iso(),demo:state.demo,events:state.events,jobs:state.jobs,people:state.people},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="qa-brain-event-ledger-v2.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Ledger exported")};
 let rzT;window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(()=>{try{drawChart()}catch(e){}},150)});
 setInterval(()=>{$("clock").textContent=new Date().toLocaleTimeString()},1000);$("clock").textContent=new Date().toLocaleTimeString();
-window.QA_BRAIN_MASTER_V2={state,ingest,loadDemo,synth,render,contract:"qa-brain-event-v2"};
+window.QA_BRAIN_MASTER_V2={state,ingest,synth,render,contract:"qa-brain-event-v2"};
 restore();setMode();
 render();
 })();
