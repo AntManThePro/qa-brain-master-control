@@ -94,7 +94,7 @@ and timestamp.
   manifest and icon-512.
 - DOM test: empty state 0 jobs; demo 5 jobs / health 79% / coverage 93% /
   7 signals / 2 critical; synthesis shows 10 agent cards; job filter
-  "Buda" returns 1 row; event Inspect modal opens/closes; escalation
+  "Home office" returns 1 row; event Inspect modal opens/closes; escalation
   7 items; ledger persists across reload.
 - Real phone test still needed. (The demo dataset used in that
   2026-11-06 test has since been removed; import a real pack instead.)
